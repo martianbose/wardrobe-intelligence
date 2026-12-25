@@ -16,17 +16,36 @@ def test_unisex_crossover() -> None:
     assert audience_matches(Audience.MENS, Audience.WOMENS) is False
 
 
-def test_recommend_endpoint() -> None:
+def test_recommend_endpoint_top_k_and_breakdown() -> None:
     client = TestClient(app)
-    res = client.get("/recommend", params={"audience": "mens", "max_formality_gap": 2})
+    res = client.get(
+        "/recommend",
+        params={"audience": "mens", "max_formality_gap": 2, "top_k": 3},
+    )
     assert res.status_code == 200
     body = res.json()
     assert len(body["outfit"]) == 3
+    assert len(body["recommendations"]) <= 3
+    top = body["recommendations"][0]
+    assert set(top["breakdown"].keys()) == {"formality_spread", "color_bonus"}
+    assert top["breakdown"]["formality_spread"] <= 2
+
+
+def test_recommend_no_match_formality_gap() -> None:
+    client = TestClient(app)
+    res = client.get("/recommend", params={"audience": "unisex", "max_formality_gap": 0})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["count"] == 0
+    assert body["score"] == 0.0
+    assert body["outfit"] == []
+    assert body["recommendations"] == []
 
 
 def test_generated_catalog_count_and_coverage() -> None:
     rows = build_catalog(count=200, seed=42)
     assert len(rows) == 200
+    assert all(not row["title"].startswith(" ") for row in rows)
 
     parsed = [ADAPTER.validate_python(row) for row in rows]
     audiences = {item.audience for item in parsed}
@@ -40,7 +59,6 @@ def test_generated_catalog_count_and_coverage() -> None:
 @pytest.mark.parametrize(
     "bad_payload",
     [
-        # Formality out of 1..5 range
         {
             "sku_id": "BAD-001",
             "title": "Over-formal Coat",
@@ -52,7 +70,6 @@ def test_generated_catalog_count_and_coverage() -> None:
             "slot": "outerwear",
             "fabric_blend": "100% wool",
         },
-        # Unknown category
         {
             "sku_id": "BAD-002",
             "title": "Mystery Item",
@@ -62,7 +79,6 @@ def test_generated_catalog_count_and_coverage() -> None:
             "formality": 2,
             "category": "fragrance",
         },
-        # Missing required footwear field (sole_type)
         {
             "sku_id": "BAD-003",
             "title": "Incomplete Boot",
@@ -72,7 +88,6 @@ def test_generated_catalog_count_and_coverage() -> None:
             "formality": 3,
             "category": "footwear",
         },
-        # Missing required accessory field (material)
         {
             "sku_id": "BAD-004",
             "title": "Incomplete Belt",

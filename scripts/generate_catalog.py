@@ -60,7 +60,7 @@ FOOTWEAR_SPECS: list[tuple[str, str, bool, tuple[int, int]]] = [
     ("Suede Penny Loafer", "leather welt", False, (3, 5)),
     ("Trail Runner Sneaker", "Vibram compound", True, (1, 2)),
     ("Chelsea Rain Boot", "vulcanized rubber", True, (2, 4)),
-    (" Woven Strap Sandal", "cork footbed", False, (1, 3)),
+    ("Woven Strap Sandal", "cork footbed", False, (1, 3)),
 ]
 
 ACCESSORY_SPECS: list[tuple[str, str, str, str | None, tuple[int, int]]] = [

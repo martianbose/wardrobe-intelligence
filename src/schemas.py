@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Literal, Union
+from typing import Annotated, Literal, Union
 from pydantic import BaseModel, Field
 
 
@@ -42,4 +42,7 @@ class AccessorySKU(BaseSKU):
     hardware_finish: str | None = None
 
 
-CatalogItem = Union[ApparelSKU, FootwearSKU, AccessorySKU]
+CatalogItem = Annotated[
+    Union[ApparelSKU, FootwearSKU, AccessorySKU],
+    Field(discriminator="category"),
+]
